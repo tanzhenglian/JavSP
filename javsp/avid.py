@@ -15,6 +15,12 @@ def get_id(filepath_str: str) -> str:
     # 通常是接收文件的路径，当然如果是普通字符串也可以
     ignore_pattern = re.compile('|'.join(Cfg().scanner.ignored_id_pattern))
     norm = ignore_pattern.sub('', filepath.stem).upper()
+
+    # 预清洗: 移除常见的论坛水印标记（如 [thz.la]、@18P2P、(33AV.COM) 等）
+    norm = re.sub(r'\[?(?:THZ\.LA|22SXSX|HHWORK\.COM|33AV\.COM|88Q\.ME|RFULL\.COM)\]?', '', norm, flags=re.I)
+    norm = re.sub(r'@\w{2,15}', '', norm)
+    norm = re.sub(r'【[^】]{2,20}】', '', norm)
+
     if 'FC2' in norm:
         # 根据FC2 Club的影片数据，FC2编号为5-7个数字
         match = re.search(r'FC2[^A-Z\d]{0,5}(PPV[^A-Z\d]{0,5})?(\d{5,7})', norm, re.I)
@@ -24,6 +30,11 @@ def get_id(filepath_str: str) -> str:
         match = re.search(r'(HEYDOUGA)[-_]*(\d{4})[-_]0?(\d{3,5})', norm, re.I)
         if match:
             return '-'.join(match.groups())
+    elif 'HEYZO' in norm:
+        # 支持 HEYZO-1234 和无分隔符 HEYZO1234 两种格式
+        match = re.search(r'HEYZO[-_]?(\d{4})', norm, re.I)
+        if match:
+            return 'HEYZO-' + match.group(1)
     elif 'GETCHU' in norm:
         match = re.search(r'GETCHU[-_]*(\d+)', norm, re.I)
         if match:
@@ -36,6 +47,26 @@ def get_id(filepath_str: str) -> str:
         match = re.search(r'259LUXU-(\d+)', norm, re.I)
         if match:
             return '259LUXU-' + match.group(1)
+    # 1Pondo（一本道）缩写格式: 1pon-012023_001 或 1PONDO-012023_001
+    elif '1PON' in norm or '1PONDO' in norm:
+        match = re.search(r'1PON(?:DO)?[-_]?(\d{6})[-_](\d{2,3})', norm, re.I)
+        if match:
+            return '1Pondo-' + match.group(1) + '_' + match.group(2)
+    # Caribbeancom（加勒比）缩写格式: carib-012023-001
+    elif 'CARIB' in norm:
+        match = re.search(r'CARIB(?:BEAN(?:COM)?)?[-_]?(\d{6})[-_](\d{2,3})', norm, re.I)
+        if match:
+            return 'Carib-' + match.group(1) + '-' + match.group(2)
+    # 10musume（天然むすめ）格式: 10mu-012023_01 或 10MUSUME-012023_01
+    elif '10MU' in norm:
+        match = re.search(r'10MU(?:SUME)?[-_]?(\d{6})[-_](\d{2,3})', norm, re.I)
+        if match:
+            return '10musume-' + match.group(1) + '_' + match.group(2)
+    # Pacopacomama（パコパコママ）格式: paco-012023-001
+    elif 'PACO' in norm:
+        match = re.search(r'PACO(?:PACOMAMA)?[-_]?(\d{6})[-_](\d{2,3})', norm, re.I)
+        if match:
+            return 'Pacopacomama-' + match.group(1) + '_' + match.group(2)
 
     else:
         # 先尝试移除可疑域名进行匹配，如果匹配不到再使用原始文件名进行匹配

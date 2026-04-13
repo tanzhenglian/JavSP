@@ -1,4 +1,7 @@
 """与操作nfo文件相关的功能"""
+import os
+from datetime import datetime
+
 from lxml.etree import tostring
 from lxml.builder import E
 
@@ -26,13 +29,19 @@ def write_nfo(info: MovieInfo, nfo_file):
     if info.score:
         nfo.append(E.rating(info.score))
 
-    # 目前没有合适的字段用于outline（一行简短的介绍），力求不在nfo中写入冗余的信息，因此不添加outline标签
-    # 而且无论是Kodi还是Jellyfin中都没有找到实际显示outline的位置；tagline倒是都有发现
+    # outline: Kodi 列表页使用此字段显示简短介绍，MDC 使用标题填充
+    title_for_outline = info.nfo_title if info.nfo_title else info.title
+    if title_for_outline:
+        nfo.append(E.outline(title_for_outline))
 
     if info.plot:
         nfo.append(E.plot(info.plot))
 
-    # 目前没有合适的字段用于tagline（一行简短的介绍）
+    # tagline: 部分 Emby 皮肤会在海报下方显示此字段
+    if info.plot:
+        # 截取 plot 的前100个字符作为 tagline
+        tagline_text = info.plot[:100] + ('...' if len(info.plot) > 100 else '')
+        nfo.append(E.tagline(tagline_text))
 
     # 并不是每个数据源都有影片的时长信息（例如airav）
     if info.duration:
@@ -50,6 +59,11 @@ def write_nfo(info: MovieInfo, nfo_file):
         nfo.append(E.uniqueid(info.dvdid, type='num', default='true'))
     if info.cid:
         nfo.append(E.uniqueid(info.cid, type='cid'))
+
+    # 番号标签: 便于在 Emby/Jellyfin 中搜索和筛选
+    num_id = info.dvdid or info.cid
+    if num_id:
+        nfo.append(E.num(num_id))
 
     # 选择要写入的genre数据源字段：将[]作为后备结果，以确保genre结果为None时后续不会抛出异常
     for genre_item in (info.genre_norm, info.genre, []):
@@ -71,6 +85,10 @@ def write_nfo(info: MovieInfo, nfo_file):
     # 添加自定义tag
     for tag_new in Cfg().summarizer.nfo.custom_tags_fields:
             tags.append(tag_new.format(**dic))
+    # 添加番号前缀作为 tag（如 IPX），便于在 Emby 中按标签系列浏览
+    label = dic.get('label', '')
+    if label and label != '---':
+        tags.append(label)
     # 去重
     tags = list(set(tags))
     # 写入tag
@@ -84,30 +102,68 @@ def write_nfo(info: MovieInfo, nfo_file):
         # 部分影片有系列。set字段支持overview作为介绍，但是目前没发现有地方可以获取到系列的介绍
         nfo.append(E.set(E.name(info.serial)))
 
+    # label: 标签系列，Emby/Jellyfin 可按此筛选
+    if label and label != '---':
+        nfo.append(E.label(label))
+
     if info.director:
         nfo.append(E.director(info.director))
 
     # 发行日期。文档中关于'year'字段的说明: Do not use. Use <premiered> instead
     if info.publish_date:
         nfo.append(E.premiered(info.publish_date))
+        # year: 部分 Kodi 皮肤仍然读取此字段
+        year = info.publish_date.split('-')[0]
+        if year:
+            nfo.append(E.year(year))
 
     # 原文是 Production studio: 因此这里写入的是影片制作商
     if info.producer:
         nfo.append(E.studio(info.producer))
 
+    # maker: 发行商，与 studio（制作商）区分，Emby/Jellyfin 部分皮肤会显示此字段
+    if info.publisher:
+        nfo.append(E.maker(info.publisher))
+
+    # website: 数据源页面的 URL，便于在媒体库中快速跳转到来源网站
+    if info.url:
+        nfo.append(E.website(info.url))
+
     # trailer 预告片
     if info.preview_video:
         nfo.append(E.trailer(info.preview_video))
 
+    # dateadded: 入库时间，Jellyfin "最近添加" 排序依赖此字段
+    nfo.append(E.dateadded(datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
+
+    # art 块: 显式指定 poster 和 fanart 的文件名，Emby/Jellyfin 据此关联封面图
+    nfo_dir = os.path.dirname(nfo_file)
+    poster_pattern = Cfg().summarizer.cover.basename_pattern
+    fanart_pattern = Cfg().summarizer.fanart.basename_pattern
+    poster_name = poster_pattern.format(**dic) + '.jpg'
+    fanart_name = fanart_pattern.format(**dic) + '.jpg'
+    art = E.art()
+    art.append(E.poster(poster_name))
+    art.append(E.fanart(fanart_name))
+    nfo.append(art)
+
     # TODO: fileinfo 字段，看起来可以给定字幕语言和类型，留待开发
 
     # 写入演员名。Kodi支持用thumb显示演员头像，如果能获取到演员头像也一并写入
+    # 同时添加 type 子标签，便于 Emby 区分男女演员
     if info.actress:
         for i in info.actress:
             if (info.actress_pics) and (i in info.actress_pics):
-                nfo.append(E.actor(E.name(i), E.thumb(info.actress_pics[i])))
+                nfo.append(E.actor(
+                    E.name(i),
+                    E.thumb(info.actress_pics[i]),
+                    E.type('Actor')
+                ))
             else:
-                nfo.append(E.actor(E.name(i)))
+                nfo.append(E.actor(
+                    E.name(i),
+                    E.type('Actor')
+                ))
 
     with open(nfo_file, 'wt', encoding='utf-8') as f:
         f.write(tostring(nfo, encoding='unicode', pretty_print=True,
