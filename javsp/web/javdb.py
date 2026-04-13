@@ -44,9 +44,11 @@ def get_html_wrapper(url):
                     cookies_pool = []
             if len(cookies_pool) > 0:
                 item = cookies_pool.pop()
-                # 更换Cookies时需要创建新的request实例，否则cloudscraper会保留它内部第一次发起网络访问时获得的Cookies
+                # 更换Cookies时需要创建新的request实例，否则curl_cffi会保留它内部第一次发起网络访问时获得的Cookies
                 request = Request(use_scraper=True)
                 request.cookies = item['cookies']
+                if request.scraper:
+                    request.scraper.cookies.update(request.cookies)
                 cookies_source = (item['profile'], item['site'])
                 logger.debug(f'未携带有效Cookies而发生重定向，尝试更换Cookies为: {cookies_source}')
                 return get_html_wrapper(url)
@@ -133,8 +135,14 @@ def parse_data(movie: MovieInfo):
     else:
         raise MovieDuplicateError(__name__, movie.dvdid, match_count)
 
-    container = html2.xpath("/html/body/section/div/div[@class='video-detail']")[0]
-    info = container.xpath("//nav[@class='panel movie-panel-info']")[0]
+    video_detail = html2.xpath("/html/body/section/div/div[@class='video-detail']")
+    if not video_detail:
+        raise RuntimeError(f'JavDB 返回页面结构异常，可能是重定向或验证页，番号: {movie.dvdid}')
+    container = video_detail[0]
+    panel = container.xpath("//nav[@class='panel movie-panel-info']")
+    if not panel:
+        raise RuntimeError(f'JavDB 页面缺少影片信息面板，番号: {movie.dvdid}')
+    info = panel[0]
     title = container.xpath("h2/strong[@class='current-title']/text()")[0]
     show_orig_title = container.xpath("//a[contains(@class, 'meta-link') and not(contains(@style, 'display: none'))]")
     if show_orig_title:

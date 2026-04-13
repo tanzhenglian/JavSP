@@ -108,7 +108,14 @@ def parallel_crawler(movie: Movie, tqdm_bar=None):
                 if isinstance(tqdm_bar, tqdm):
                     tqdm_bar.set_description(f'{crawler_name}: 网络错误，正在重试')
             except Exception as e:
-                logger.exception(e)
+                # 兼容 curl_cffi 的异常（如连接超时等非 HTTP 响应异常）
+                err_msg = str(e)
+                if any(keyword in err_msg for keyword in ['timeout', 'ConnectionError', 'HTTP Error']):
+                    logger.debug(f'{crawler_name}: 网络错误，正在重试 ({cnt+1}/{retry}): \n{repr(e)}')
+                    if isinstance(tqdm_bar, tqdm):
+                        tqdm_bar.set_description(f'{crawler_name}: 网络错误，正在重试')
+                else:
+                    logger.exception(e)
 
     # 根据影片的数据源获取对应的抓取器
     crawler_mods: List[CrawlerID] = Cfg().crawler.selection[movie.data_src]
@@ -523,9 +530,9 @@ def RunNormalMode(all_movies):
             if movie != all_movies[-1] and Cfg().crawler.sleep_after_scraping > Duration(0):
                 time.sleep(Cfg().crawler.sleep_after_scraping.total_seconds())
             return_movies.append(movie)
-        # except Exception as e:
-        #     logger.debug(e, exc_info=True)
-        #     logger.error(f'整理失败: {e}')
+        except Exception as e:
+            logger.debug(e, exc_info=True)
+            logger.error(f'整理失败，已跳过: {e}')
         finally:
             inner_bar.close()
     return return_movies

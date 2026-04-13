@@ -85,59 +85,71 @@ def scan_movies(root: str) -> List[Movie]:
         else:
             logger.info(f"跳过了{skipped_cnt}个小于指定大小的视频文件")
         logger.debug('跳过的视频文件如下:\n' + '\n'.join(skipped_files))
+    # 收集重复过滤配置
+    dup_drop_folder_name_pattern = re.compile('|'.join(Cfg().scanner.duplication_drop_folder_pattern)) if getattr(Cfg().scanner, 'duplication_drop_folder_pattern', None) else None
+
     # 检查是否有多部影片对应同一个番号
     non_slice_dup = {}  # avid: [abspath1, abspath2...]
     for avid, files in dic.copy().items():
         # 一一对应的直接略过
         if len(files) == 1:
             continue
+        
+        # 尝试对同番号的多文件识别是否为合法分片组合 (CD1, CD2)
+        is_valid_slice = False
         dirs = set([os.path.split(i)[0] for i in files])
-        # 不同位置的多部影片有相同番号时，略过并报错
-        if len(dirs) > 1:
-            non_slice_dup[avid] = files
-            del dic[avid]
-            continue
-        # 提取分片信息（如果正则替换成功，只会剩下单个小写字符）。相关变量都要使用同样的列表生成顺序
-        basenames = [os.path.basename(i) for i in files]
-        prefix = os.path.commonprefix(basenames)
-        try:
-            pattern_expr = re_escape(prefix) + r'\s*([a-z\d])\s*'
-            pattern = re.compile(pattern_expr, flags=re.I)
-        except re.error:
-            logger.debug(f"正则识别影片分片信息时出错: '{pattern_expr}'")
-            del dic[avid]
-            continue
-        remaining = [pattern.sub(r'\1', i).lower() for i in basenames]
-        postfixes = [i[1:] for i in remaining]
-        slices = [i[0] for i in remaining]
-        # 如果有不同的后缀，说明有文件名不符合正则表达式条件（没有发生替换或不带分片信息）
-        if (len(set(postfixes)) != 1
-            # remaining为初步提取的分片信息，不允许有重复值
-            or len(slices) != len(set(slices))):
-            logger.debug(f"无法识别分片信息: {prefix=}, {remaining=}")
-            non_slice_dup[avid] = files
-            del dic[avid]
-            continue
-        # 影片编号必须从 0/1/a 开始且编号连续
-        sorted_slices = sorted(slices)
-        first, last = sorted_slices[0], sorted_slices[-1]
-        if (first not in ('0', '1', 'a')) or (ord(last) != (ord(first)+len(sorted_slices)-1)):
-            logger.debug(f"无效的分片起始编号或分片编号不连续: {sorted_slices=}")
-            non_slice_dup[avid] = files
-            del dic[avid]
-            continue
-        # 生成最终的分片信息
-        mapped_files = [files[slices.index(i)] for i in sorted_slices]
-        dic[avid] = mapped_files
+        if len(dirs) == 1:
+            basenames = [os.path.basename(i) for i in files]
+            prefix = os.path.commonprefix(basenames)
+            try:
+                pattern_expr = re_escape(prefix) + r'\s*([a-z\d])\s*'
+                pattern = re.compile(pattern_expr, flags=re.I)
+                remaining = [pattern.sub(r'\1', i).lower() for i in basenames]
+                postfixes = [i[1:] for i in remaining]
+                slices = [i[0] for i in remaining]
+                if len(set(postfixes)) == 1 and len(slices) == len(set(slices)):
+                    sorted_slices = sorted(slices)
+                    first, last = sorted_slices[0], sorted_slices[-1]
+                    if (first in ('0', '1', 'a')) and (ord(last) == (ord(first)+len(sorted_slices)-1)):
+                        # 识别成功，视为合法分片
+                        is_valid_slice = True
+                        mapped_files = [files[slices.index(i)] for i in sorted_slices]
+                        dic[avid] = mapped_files
+            except re.error:
+                pass
 
-    # 汇总输出错误提示信息
-    msg = ''
-    for avid, files in non_slice_dup.items():
-        msg += f'{avid}: \n'
+        if is_valid_slice:
+            continue
+            
+        # 如果不是合法的分片集合，说明是冲突的重复文件，执行物理清理规则：
+        # 保留优先级：1. 指定非抛弃目录（如不能在failed） 2. 必须为 .mp4 3. 体积最大
+        candidate_files = files.copy()
+        
+        # 首先尝试选拔 .mp4 文件
+        mp4_files = [f for f in candidate_files if f.lower().endswith('.mp4')]
+        if mp4_files:
+            candidate_files = mp4_files
+            
+        # 然后尝试排除那些在黑名单配置重命名目录里的文件
+        if dup_drop_folder_name_pattern:
+            non_dropped = [f for f in candidate_files if not dup_drop_folder_name_pattern.match(os.path.basename(os.path.split(f)[0]))]
+            if non_dropped:
+                candidate_files = non_dropped
+
+        # 最终在经过层层筛选最好的集合中，留下体积最大的当作保留唯一副本
+        best_file = max(candidate_files, key=lambda x: os.path.getsize(x))
+        
+        # 删除其它所有多余文件
         for f in files:
-            msg += ('  ' + os.path.relpath(f, root) + '\n')
-    if msg:
-        logger.error("下列番号对应多部影片文件且不符合分片规则，已略过整理，请手动处理后重新运行脚本: \n" + msg)
+            if f != best_file:
+                try:
+                    os.remove(f)
+                    logger.info(f"已自动删除多余的重复文件: {f}")
+                except Exception as e:
+                    logger.error(f"清理多余重复文件失败: {f}, 原因:{e}")
+                    
+        # 更新字典，只映射保留下来的最佳文件
+        dic[avid] = [best_file]
     # 转换数据的组织格式
     movies: List[Movie] = []
     for avid, files in dic.items():

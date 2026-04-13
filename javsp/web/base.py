@@ -6,7 +6,7 @@ import shutil
 import logging
 import requests
 import contextlib
-import cloudscraper
+from curl_cffi import requests as curl_requests
 import lxml.html
 from tqdm import tqdm
 from lxml import etree
@@ -52,13 +52,13 @@ class Request():
             self.__post = requests.post
             self.__head = requests.head
         else:
-            self.scraper = cloudscraper.create_scraper()
+            self.scraper = curl_requests.Session(impersonate="chrome110")
             self.__get = self._scraper_monitor(self.scraper.get)
             self.__post = self._scraper_monitor(self.scraper.post)
             self.__head = self._scraper_monitor(self.scraper.head)
 
     def _scraper_monitor(self, func):
-        """监控cloudscraper的工作状态，遇到不支持的Challenge时尝试退回常规的requests请求"""
+        """监控curl_cffi的工作状态，遇到不支持的Challenge时尝试退回常规的requests请求"""
         def wrapper(*args, **kw):
             try:
                 return func(*args, **kw)
@@ -70,17 +70,31 @@ class Request():
                     return requests.post(*args, **kw)
         return wrapper
 
+    def _raise_for_status(self, r):
+        """统一处理 raise_for_status，将 curl_cffi 的异常转换为 requests 兼容的 HTTPError"""
+        try:
+            r.raise_for_status()
+        except requests.exceptions.HTTPError:
+            raise
+        except Exception as e:
+            # curl_cffi 抛出的 RequestsError，转换为 requests.exceptions.HTTPError
+            raise requests.exceptions.HTTPError(str(e), response=r) from e
+
     def get(self, url, delay_raise=False):
+        if self.scraper:
+            self.scraper.cookies.update(self.cookies)
         r = self.__get(url,
                       headers=self.headers,
                       proxies=self.proxies,
                       cookies=self.cookies,
                       timeout=self.timeout)
         if not delay_raise:
-            r.raise_for_status()
+            self._raise_for_status(r)
         return r
 
     def post(self, url, data, delay_raise=False):
+        if self.scraper:
+            self.scraper.cookies.update(self.cookies)
         r = self.__post(url,
                       data=data,
                       headers=self.headers,
@@ -88,17 +102,19 @@ class Request():
                       cookies=self.cookies,
                       timeout=self.timeout)
         if not delay_raise:
-            r.raise_for_status()
+            self._raise_for_status(r)
         return r
 
     def head(self, url, delay_raise=True):
+        if self.scraper:
+            self.scraper.cookies.update(self.cookies)
         r = self.__head(url,
                       headers=self.headers,
                       proxies=self.proxies,
                       cookies=self.cookies,
                       timeout=self.timeout)
         if not delay_raise:
-            r.raise_for_status()
+            self._raise_for_status(r)
         return r
 
     def get_html(self, url):
@@ -138,13 +154,14 @@ def request_post(url, data, cookies={}, timeout=None, delay_raise=False):
     return r
 
 
-def get_resp_text(resp: Response, encoding=None):
+def get_resp_text(resp, encoding=None):
     """提取Response的文本"""
     if encoding:
-        resp.encoding = encoding
+        return resp.content.decode(encoding, errors='replace')
+    elif hasattr(resp, 'apparent_encoding') and resp.apparent_encoding:
+        return resp.content.decode(resp.apparent_encoding, errors='replace')
     else:
-        resp.encoding = resp.apparent_encoding
-    return resp.text
+        return resp.content.decode('utf-8', errors='replace')
 
 
 def get_html(url, encoding='utf-8'):

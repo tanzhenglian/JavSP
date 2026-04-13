@@ -14,6 +14,7 @@ class Scanner(BaseConfig):
     input_directory: Path | None = None
     filename_extensions: List[str]
     ignored_folder_name_pattern: List[str]
+    duplication_drop_folder_pattern: List[str] = Field(default_factory=lambda: ['^failed$'])
     minimum_size: ByteSize
     skip_nfo_dir: bool
     manual: bool
