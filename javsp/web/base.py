@@ -51,7 +51,7 @@ class Request():
             self.__post = requests.post
             self.__head = requests.head
         else:
-            self.scraper = curl_requests.Session(impersonate="chrome110")
+            self.scraper = curl_requests.Session(impersonate="chrome116")
             self.__get = self._scraper_monitor(self.scraper.get)
             self.__post = self._scraper_monitor(self.scraper.post)
             self.__head = self._scraper_monitor(self.scraper.head)
