@@ -13,8 +13,7 @@ RUN sed -i 's/deb.debian.org/mirrors.tuna.tsinghua.edu.cn/g' /etc/apt/sources.li
 
 COPY . .
 
-RUN rm -f poetry.lock && \
-    poetry self add poetry-dynamic-versioning && \
+RUN poetry self add poetry-dynamic-versioning && \
     poetry config virtualenvs.in-project true && \
     poetry install && \
     rm -rf /app/.git
