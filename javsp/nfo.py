@@ -1,5 +1,4 @@
 """与操作nfo文件相关的功能"""
-import os
 from datetime import datetime
 
 from lxml.etree import tostring
@@ -137,7 +136,6 @@ def write_nfo(info: MovieInfo, nfo_file):
     nfo.append(E.dateadded(datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
 
     # art 块: 显式指定 poster 和 fanart 的文件名，Emby/Jellyfin 据此关联封面图
-    os.path.dirname(nfo_file)
     poster_pattern = Cfg().summarizer.cover.basename_pattern
     fanart_pattern = Cfg().summarizer.fanart.basename_pattern
     poster_name = poster_pattern.format(**dic) + '.jpg'

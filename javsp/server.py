@@ -115,7 +115,6 @@ def update_config_value(text: str, key_path: str, new_value: str) -> str:
     parts = key_path.split('.')
     lines = text.splitlines()
     result_lines = []
-    (len(parts) - 1) * 2
     found_sections = []
     
     for i, line in enumerate(lines):
@@ -940,7 +939,7 @@ function collectFormData() {
     updates['scanner.manual'] = document.getElementById('cfg-manual').checked ? 'yes' : 'no';
     updates['summarizer.move_files'] = document.getElementById('cfg-move-files').checked ? 'true' : 'false';
     updates['other.check_update'] = document.getElementById('cfg-check-update').checked ? 'true' : 'false';
-    updates['other.auto_update'] = document.getElementById('cfg-auto-update').checked ? 'false' : 'false';
+    updates['other.auto_update'] = document.getElementById('cfg-auto-update').checked ? 'true' : 'false';
     updates['crawler.use_javdb_cover'] = document.getElementById('cfg-javdb-cover').value;
     updates['crawler.normalize_actress_name'] = document.getElementById('cfg-normalize-actress').checked ? 'true' : 'false';
     updates['crawler.respect_site_avid'] = document.getElementById('cfg-respect-avid').checked ? 'true' : 'false';

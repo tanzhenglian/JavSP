@@ -37,13 +37,15 @@ logger = logging.getLogger('main')
 
 from javsp.lib import resource_path  # noqa: E402
 from javsp.nfo import write_nfo  # noqa: E402
-from javsp.file import LabelPostion, UseJavDBCover, add_label_to_poster, check_update, get_fmt_size, get_pic_size, get_remaining_path_len, get_scan_dir, remove_trail_actor_in_title, replace_illegal_chars, scan_movies, split_by_punc, valid_pic  # noqa: E402
+from javsp.file import get_fmt_size, get_remaining_path_len, replace_illegal_chars, scan_movies  # noqa: E402
+from javsp.func import check_update, get_scan_dir, remove_trail_actor_in_title, split_by_punc  # noqa: E402
+from javsp.image import LabelPostion, add_label_to_poster, get_pic_size, valid_pic  # noqa: E402
+from javsp.config import Cfg, CrawlerID, UseJavDBCover  # noqa: E402
 from javsp.datatype import Movie, MovieInfo  # noqa: E402
 from javsp.web.base import download  # noqa: E402
 from javsp.web.exceptions import CredentialError, MovieDuplicateError, MovieNotFoundError, SiteBlocked, SitePermissionError  # noqa: E402
 from javsp.web.translate import translate_movie_info  # noqa: E402
 
-from javsp.config import Cfg, CrawlerID  # noqa: E402
 from javsp.prompt import prompt  # noqa: E402
 
 actressAliasMap = {}
@@ -295,7 +297,6 @@ def generate_names(movie: Movie):
     setattr(info, 'nfo_title', nfo_title)
     
     # 使用字典填充模板，生成相关文件的路径（多分片影片要考虑CD-x部分）
-    '' if len(movie.files) <= 1 else '-CD1'
     if hasattr(info, 'title_break'):
         title_break = info.title_break
     else:
