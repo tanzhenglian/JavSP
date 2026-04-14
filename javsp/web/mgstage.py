@@ -4,7 +4,7 @@ import logging
 
 
 from javsp.web.base import Request, resp2html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError, SiteBlocked
 from javsp.config import Cfg
 from javsp.datatype import MovieInfo
 

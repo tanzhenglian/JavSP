@@ -1,11 +1,9 @@
 """从arzon抓取数据"""
-import os
-import sys
 import logging
 import re
 
 from javsp.web.base import request_get
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.datatype import MovieInfo
 import requests
 from lxml import html
@@ -70,14 +68,14 @@ def parse_data(movie: MovieInfo):
       if key == "収録時間：" and value:
         movie.duration = re.search(r'([\d.]+)分', value).group(1)
       if key == "品番：":
-        dvd_id = value
+        pass
       elif key == "タグ：":
         genre  = value
 
     genres = ''
     if video_type:
       genres = [video_type]
-    if(genre != None):
+    if(genre is not None):
       genres.append(genre)
 
     movie.genre = genres

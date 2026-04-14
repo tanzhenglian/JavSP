@@ -5,7 +5,7 @@ from html import unescape
 
 
 from javsp.web.base import Request
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.config import Cfg
 from javsp.datatype import MovieInfo
 

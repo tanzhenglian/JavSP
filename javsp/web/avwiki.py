@@ -2,8 +2,8 @@
 import logging
 
 
-from javsp.web.base import *
-from javsp.web.exceptions import *
+from javsp.web.base import request_get, resp2html
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.datatype import MovieInfo
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ def parse_data(movie: MovieInfo):
                 src_set_urls[width] = url
             max_pic = sorted(src_set_urls.items(), key=lambda x:x[0], reverse=True)
             movie.cover = max_pic[0][1]
-        except:
+        except Exception:
             movie.cover = cover_tag[0].get('src')
     body = html.xpath("//section[@class='article-body']")[0]
     title = body.xpath("div/p/text()")[0]

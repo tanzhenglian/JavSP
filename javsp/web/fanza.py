@@ -1,14 +1,12 @@
 """从fanza抓取数据"""
-import os
 import re
-import sys
 import json
 import logging
 from typing import Dict, List, Tuple
 
 
 from javsp.web.base import Request, resp2html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError, SiteBlocked
 from javsp.config import Cfg
 from javsp.datatype import MovieInfo
 
@@ -52,7 +50,7 @@ def get_urls_of_cid(cid: str) -> Tuple[str, str]:
                 break
     if cid not in parsed_result:
         if len(result) > 0:
-            logger.debug(f"Unknown URL in search result: " + ', '.join(result))
+            logger.debug("Unknown URL in search result: " + ', '.join(result))
         raise MovieNotFoundError(__name__, cid)
     sorted_result = sort_search_result(parsed_result[cid])
     return sorted_result
@@ -86,7 +84,7 @@ def parse_data(movie: MovieInfo):
                 parse_func(movie, html)
                 movie.url = d['url']
                 break
-            except:
+            except Exception:
                 logger.debug(f"Fail to parse {d['url']}", exc_info=True)
                 if d is urls[-1]:
                     logger.warning(f"在fanza查找到的cid={movie.cid}的影片页面均解析失败")

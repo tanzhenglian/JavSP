@@ -3,7 +3,7 @@ import re
 import logging
 
 from javsp.web.base import resp2html, request_get
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.datatype import MovieInfo
 
 logger = logging.getLogger(__name__)

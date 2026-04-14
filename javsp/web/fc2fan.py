@@ -8,7 +8,7 @@ import requests
 
 
 from javsp.web.base import resp2html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError, WebsiteError
 from javsp.config import Cfg
 from javsp.datatype import MovieInfo
 
@@ -36,7 +36,7 @@ def parse_data(movie: MovieInfo):
     try:
         container = html.xpath("//div[@class='col-sm-8']")[0]
     except IndexError:
-        raise WebsiteError(f'fc2fan: 站点不可用')
+        raise WebsiteError('fc2fan: 站点不可用')
     title = container.xpath("h3/text()")[0]
     score_str = container.xpath("h5/strong[text()='影片评分']")[0].tail.strip()
     match = re.search(r'\d+', score_str)

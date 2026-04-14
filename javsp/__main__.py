@@ -13,40 +13,38 @@ from typing import Dict, List
 
 sys.stdout.reconfigure(encoding='utf-8')
 
-import colorama
-import pretty_errors
-from colorama import Fore, Style
-from tqdm import tqdm
+import colorama  # noqa: E402
+import pretty_errors  # noqa: E402
+from colorama import Fore, Style  # noqa: E402
+from tqdm import tqdm  # noqa: E402
 
 
 pretty_errors.configure(display_link=True)
 
 
-from javsp.print import TqdmOut
-from javsp.cropper import Cropper, get_cropper
+from javsp.print import TqdmOut  # noqa: E402
+from javsp.cropper import get_cropper  # noqa: E402
 
 
 # 将StreamHandler的stream修改为TqdmOut，以与Tqdm协同工作
 root_logger = logging.getLogger()
 for handler in root_logger.handlers:
-    if type(handler) == logging.StreamHandler:
+    if isinstance(handler, logging.StreamHandler):
         handler.stream = TqdmOut
 
 logger = logging.getLogger('main')
 
 
-from javsp.lib import resource_path
-from javsp.nfo import write_nfo
-from javsp.file import *
-from javsp.func import *
-from javsp.image import *
-from javsp.datatype import Movie, MovieInfo
-from javsp.web.base import download
-from javsp.web.exceptions import *
-from javsp.web.translate import translate_movie_info
+from javsp.lib import resource_path  # noqa: E402
+from javsp.nfo import write_nfo  # noqa: E402
+from javsp.file import LabelPostion, UseJavDBCover, add_label_to_poster, check_update, get_fmt_size, get_pic_size, get_remaining_path_len, get_scan_dir, remove_trail_actor_in_title, replace_illegal_chars, scan_movies, split_by_punc, valid_pic  # noqa: E402
+from javsp.datatype import Movie, MovieInfo  # noqa: E402
+from javsp.web.base import download  # noqa: E402
+from javsp.web.exceptions import CredentialError, MovieDuplicateError, MovieNotFoundError, SiteBlocked, SitePermissionError  # noqa: E402
+from javsp.web.translate import translate_movie_info  # noqa: E402
 
-from javsp.config import Cfg, CrawlerID
-from javsp.prompt import prompt
+from javsp.config import Cfg, CrawlerID  # noqa: E402
+from javsp.prompt import prompt  # noqa: E402
 
 actressAliasMap = {}
 
@@ -84,7 +82,6 @@ def parallel_crawler(movie: Movie, tqdm_bar=None):
     def wrapper(parser, info: MovieInfo, retry):
         """对抓取器函数进行包装，便于更新提示信息和自动重试"""
         crawler_name = threading.current_thread().name
-        task_info = f'Crawler: {crawler_name}: {info.dvdid}'
         for cnt in range(retry):
             try:
                 parser(info)
@@ -298,7 +295,7 @@ def generate_names(movie: Movie):
     setattr(info, 'nfo_title', nfo_title)
     
     # 使用字典填充模板，生成相关文件的路径（多分片影片要考虑CD-x部分）
-    cdx = '' if len(movie.files) <= 1 else '-CD1'
+    '' if len(movie.files) <= 1 else '-CD1'
     if hasattr(info, 'title_break'):
         title_break = info.title_break
     else:
@@ -310,13 +307,13 @@ def generate_names(movie: Movie):
     copyd = d.copy()
 
     def legalize_info():
-        if movie.save_dir != None:
+        if movie.save_dir is not None:
             movie.save_dir = legalize_path(movie.save_dir)
-        if movie.nfo_file != None:
+        if movie.nfo_file is not None:
             movie.nfo_file = legalize_path(movie.nfo_file)
-        if movie.fanart_file != None:
+        if movie.fanart_file is not None:
             movie.fanart_file = legalize_path(movie.fanart_file)
-        if movie.poster_file != None:
+        if movie.poster_file is not None:
             movie.poster_file = legalize_path(movie.poster_file)
         if d['title'] != copyd['title']:
             logger.info(f"自动截短标题为:\n{copyd['title']}")
@@ -452,7 +449,7 @@ def RunNormalMode(all_movies):
             logger.info('正在整理: ' + ', '.join(filenames))
             inner_bar = tqdm(total=total_step, desc='步骤', ascii=True, leave=False)
             # 依次执行各个步骤
-            inner_bar.set_description(f'启动并发任务')
+            inner_bar.set_description('启动并发任务')
             all_info = parallel_crawler(movie, inner_bar)
             msg = f'为其配置的{len(Cfg().crawler.selection[movie.data_src])}个抓取器均未获取到影片信息'
             check_step(all_info, msg)
@@ -511,7 +508,7 @@ def RunNormalMode(all_movies):
                                 logger.info(f"已下载剧照{pic_url} {id}.png: {width}x{height}, {filesize} [{elapsed}, {speed}]")
                             else:
                                 check_step(False, f"下载剧照{id}: {pic_url}失败")
-                        except:
+                        except Exception:
                             check_step(False, f"下载剧照{id}: {pic_url}失败")
                         time.sleep(scrape_interval)
                 check_step(True)
@@ -570,7 +567,7 @@ def download_cover(covers, fanart_path, big_covers=[]):
                     break
             except Exception as e:
                 logger.debug(e, exc_info=True)
-    logger.error(f"下载封面图片失败")
+    logger.error("下载封面图片失败")
     logger.debug('big_covers:'+str(big_covers) + ', covers'+str(covers))
     return None
 
@@ -616,7 +613,7 @@ def entry():
     import_crawlers()
     os.chdir(root)
 
-    print(f'扫描影片文件...')
+    print('扫描影片文件...')
     recognized = scan_movies(root)
     movie_count = len(recognized)
     recognize_fail = []

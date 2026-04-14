@@ -3,8 +3,8 @@ import re
 import logging
 
 
-from javsp.web.base import *
-from javsp.web.exceptions import *
+from javsp.web.base import request_get, resp2html
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError, SiteBlocked
 from javsp.datatype import MovieInfo
 
 

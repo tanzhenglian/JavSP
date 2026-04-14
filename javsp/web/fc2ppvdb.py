@@ -4,7 +4,7 @@ from typing import List
 
 
 from javsp.web.base import get_html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.lib import strftime_to_minutes
 from javsp.datatype import MovieInfo
 
@@ -37,7 +37,7 @@ def parse_data(movie: MovieInfo):
     publish_date = container.xpath("//div[starts-with(text(),'販売日：')]/span/text()")
     publisher = container.xpath("//div[starts-with(text(),'販売者：')]/span/a/text()")
     uncensored_str = container.xpath("//div[starts-with(text(),'モザイク：')]/span/text()")
-    uncensored_str_f = get_list_first(uncensored_str);
+    uncensored_str_f = get_list_first(uncensored_str)
     uncensored = True if uncensored_str_f == '無' else False if uncensored_str_f == '有' else None
     preview_pics = None
     preview_video = container.xpath("//a[starts-with(text(),'サンプル動画')]/@href")

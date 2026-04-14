@@ -5,7 +5,7 @@ from typing import List
 
 
 from javsp.web.base import get_html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.lib import strftime_to_minutes
 from javsp.datatype import MovieInfo
 
@@ -62,7 +62,6 @@ def parse_data(movie: MovieInfo):
     genre = []
     actress = []
 
-    detail_dic = {}
     for item in container.xpath("//div[@class='detail-item']/div"):
         item_title = item.xpath('span/text()')[0]
         if "タグ:" in item_title:

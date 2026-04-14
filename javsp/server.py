@@ -3,13 +3,10 @@
 启动方式: python -m javsp.server 或 poetry run server
 """
 import os
-import re
 import json
 import logging
 import webbrowser
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import parse_qs
-from pathlib import Path
 
 from javsp.lib import resource_path
 
@@ -118,7 +115,7 @@ def update_config_value(text: str, key_path: str, new_value: str) -> str:
     parts = key_path.split('.')
     lines = text.splitlines()
     result_lines = []
-    target_indent = (len(parts) - 1) * 2
+    (len(parts) - 1) * 2
     found_sections = []
     
     for i, line in enumerate(lines):
@@ -1099,10 +1096,10 @@ def entry():
     port = int(os.environ.get('JAVSP_PORT', DEFAULT_PORT))
     server = HTTPServer(('0.0.0.0', port), ConfigHandler)
     url = f'http://localhost:{port}'
-    print(f'\n⚡ JavSP 配置管理后台已启动')
+    print('\n⚡ JavSP 配置管理后台已启动')
     print(f'📍 访问地址: {url}')
     print(f'📄 配置文件: {CONFIG_PATH}')
-    print(f'按 Ctrl+C 停止服务\n')
+    print('按 Ctrl+C 停止服务\n')
 
     # 自动在浏览器中打开
     try:

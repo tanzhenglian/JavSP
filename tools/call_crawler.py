@@ -15,7 +15,7 @@ pretty_errors.configure(display_link=True)
 file_dir = os.path.dirname(__file__)
 data_dir = os.path.abspath(os.path.join(file_dir, '../unittest/data'))
 sys.path.insert(0, os.path.abspath(os.path.join(file_dir, '..')))
-from javsp.datatype import MovieInfo
+from javsp.datatype import MovieInfo  # noqa: E402
 
 
 # 搜索抓取器并导入它们
@@ -60,7 +60,7 @@ def call_crawlers(dvdid_list: list, used_crawlers=None):
                 path = f"{data_dir}{os.sep}{avid} ({name}).json"
                 movie.dump(path)
                 success.append(name)
-            except:
+            except Exception:
                 fail.append(name)
         out = "{} 抓取完成: 成功{}个 {}; 失败{}个 {}".format(avid, len(success), ' '.join(success), len(fail), ' '.join(fail))
         tqdm.write(out)

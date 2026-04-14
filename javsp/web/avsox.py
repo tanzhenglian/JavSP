@@ -2,7 +2,7 @@
 import logging
 
 from javsp.web.base import get_html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError
 from javsp.config import Cfg, CrawlerID
 from javsp.datatype import MovieInfo
 

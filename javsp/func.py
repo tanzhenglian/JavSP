@@ -23,10 +23,10 @@ try:
 except ImportError:
     USE_GUI = False
 
-from javsp.web.base import *
-from javsp.lib import re_escape, resource_path
+from javsp.web.base import download, request_get  # noqa: E402
+from javsp.lib import re_escape, resource_path  # noqa: E402
 
-from javsp.prompt import prompt
+from javsp.prompt import prompt  # noqa: E402
 
 __all__ = ['select_folder', 'get_scan_dir', 'remove_trail_actor_in_title',
            'shutdown', 'CLEAR_LINE', 'check_update', 'split_by_punc']
@@ -228,7 +228,7 @@ def check_update(allow_check=True, auto_update=True):
                 elif enable_msg_head:
                     changelog.append(line)
             print_header(titles, changelog)
-        except:
+        except Exception:
             print_header(titles)
         # 尝试自动更新
         if auto_update:

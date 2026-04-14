@@ -9,8 +9,8 @@ file_dir = os.path.dirname(__file__)
 data_dir = os.path.join(file_dir, 'data')
 sys.path.insert(0, os.path.abspath(os.path.join(file_dir, '..')))
 
-from javsp.datatype import MovieInfo
-from javsp.web.exceptions import CrawlerError, SiteBlocked
+from javsp.datatype import MovieInfo  # noqa: E402
+from javsp.web.exceptions import CrawlerError, SiteBlocked  # noqa: E402
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ def test_crawler(crawler_params):
         compare(*crawler_params)
     except requests.exceptions.ReadTimeout:
         logger.warning(f"{site} 连接超时: {params}")
-    except Exception as e:
+    except Exception:
         if os.getenv('GITHUB_ACTIONS') and (site in ['javdb', 'javlib', 'airav']):
             logger.debug(f'检测到Github actions环境，已忽略测试失败项: {params}', exc_info=True)
         else:

@@ -1,11 +1,9 @@
 """与文件相关的各类功能"""
 import os
-from pathlib import Path
 import re
 import ctypes
 import logging
 import itertools
-import json
 from sys import platform
 from typing import List
 
@@ -13,7 +11,7 @@ from typing import List
 __all__ = ['scan_movies', 'get_fmt_size', 'get_remaining_path_len', 'replace_illegal_chars', 'get_failed_when_scan', 'find_subtitle_in_dir']
 
 
-from javsp.avid import *
+from javsp.avid import get_cid, get_id, guess_av_type
 from javsp.lib import re_escape
 from javsp.config import Cfg
 from javsp.datatype import Movie
@@ -89,7 +87,6 @@ def scan_movies(root: str) -> List[Movie]:
     dup_drop_folder_name_pattern = re.compile('|'.join(Cfg().scanner.duplication_drop_folder_pattern)) if getattr(Cfg().scanner, 'duplication_drop_folder_pattern', None) else None
 
     # 检查是否有多部影片对应同一个番号
-    non_slice_dup = {}  # avid: [abspath1, abspath2...]
     for avid, files in dic.copy().items():
         # 一一对应的直接略过
         if len(files) == 1:

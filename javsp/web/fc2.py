@@ -3,7 +3,7 @@ import logging
 
 
 from javsp.web.base import get_html, request_get, resp2html
-from javsp.web.exceptions import *
+from javsp.web.exceptions import CrawlerError, MovieNotFoundError, SiteBlocked
 from javsp.config import Cfg
 from javsp.lib import strftime_to_minutes
 from javsp.datatype import MovieInfo

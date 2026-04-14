@@ -4,8 +4,7 @@ import re
 import logging
 
 from javsp.web.base import Request, resp2html
-from javsp.web.exceptions import *
-from javsp.func import *
+from javsp.web.exceptions import CrawlerError, CredentialError, MovieDuplicateError, MovieNotFoundError, SiteBlocked, SitePermissionError, WebsiteError
 from javsp.avid import guess_av_type
 from javsp.config import Cfg, CrawlerID
 from javsp.datatype import MovieInfo, GenreMap
@@ -254,7 +253,7 @@ def collect_actress_alias(type=0, use_original=True):
             count = 0
             for actor in actors:
                 count += 1
-                actor_name = actor.xpath("strong/text()")[0].strip()
+                actor.xpath("strong/text()")[0].strip()
                 actor_url = actor.xpath("@href")[0]
                 # actor_url = f"https://javdb.com{actor_url}"  # 构造演员主页的完整URL
 

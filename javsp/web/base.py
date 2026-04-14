@@ -11,11 +11,10 @@ import lxml.html
 from tqdm import tqdm
 from lxml import etree
 from lxml.html.clean import Cleaner
-from requests.models import Response
 
 
 from javsp.config import Cfg
-from javsp.web.exceptions import *
+from javsp.web.exceptions import SiteBlocked
 
 
 __all__ = ['Request', 'get_html', 'post_html', 'request_get', 'resp2html', 'is_connectable', 'download', 'get_resp_text', 'read_proxy']
@@ -218,7 +217,7 @@ def dump_xpath_node(node, filename=None):
 def is_connectable(url, timeout=3):
     """测试与指定url的连接"""
     try:
-        r = requests.get(url, headers=headers, timeout=timeout)
+        requests.get(url, headers=headers, timeout=timeout)
         return True
     except requests.exceptions.RequestException as e:
         logger.debug(f"Not connectable: {url}\n" + repr(e))
@@ -277,7 +276,7 @@ def open_in_chrome(url, new=0, autoraise=True):
     chrome = R'C:\Program Files\Google\Chrome\Application\chrome.exe'
     subprocess.run(f'"{chrome}" --profile-directory="Profile 2" {url}', shell=True)
 
-import webbrowser
+import webbrowser  # noqa: E402
 webbrowser.open = open_in_chrome
 
 

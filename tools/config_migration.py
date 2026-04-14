@@ -1,3 +1,4 @@
+import sys
 from configparser import ConfigParser
 from argparse import ArgumentParser
 import re
@@ -18,10 +19,10 @@ if(args.input is None):
 cfg = ConfigParser()
 try:
     with open(args.input, 'r', encoding='utf-8') as f:
-        cfg.read_file(f);
+        cfg.read_file(f)
 except UnicodeDecodeError:
     with open(args.input, 'r', encoding='gbk') as f:
-        cfg.read_file(f);
+        cfg.read_file(f)
 except FileNotFoundError:
     print(f"Error: The file '{args.input}' was not found.")
     sys.exit(1)
@@ -45,14 +46,17 @@ def yes_to_true(s):
     return 'true' if s == 'yes' else 'false'
 
 def use_javdb_cover(s):
-    if s == 'yes': return 'no' 
-    elif s == 'no': return 'yes' 
-    elif s == 'auto': return 'fallback' 
-
+    if s == 'yes':
+        return 'no'
+    elif s == 'no':
+        return 'yes'
+    elif s == 'auto':
+        return 'fallback'
 def path_len_by_byte(s):
-    if s == 'no': return 'false'
-    else: return 'true' 
-
+    if s == 'no':
+        return 'false'
+    else:
+        return 'true'
 def ai_crop_pat(s):
     if s == r'\d':
         return r'^\d{6}[-_]\d{3}$'
@@ -62,6 +66,10 @@ def ai_crop_pat(s):
 def fix_pat(p):
     return re.sub(r'\$([a-z]+)', r'{\1}', p)
 
+ignore_regex_yaml = '\n'.join([f"    - '{r}'" for r in ignore_regexes])
+proxy_free_yaml = '\n'.join([f"    {id}: '{url}'" for id, url in dict(cfg['ProxyFree']).items()])
+crop_labels_yaml = '\n'.join([f"        - '{ai_crop_pat(r)}'" for r in cfg['Picture']['use_ai_crop_labels'].split(',')])
+
 config_str = f"""# vim:foldmethod=marker 
 ################################
 scanner:
@@ -69,7 +77,7 @@ scanner:
   # 大多数情况软件能够自动识别番号，只有当文件名中特定的部分导致番号识别错误时才需要更新此设置
   # 要忽略的正则表达式（如果你不熟悉正则表达式，请不要修改此配置，否则可能严重影响番号识别效果）
   ignored_id_pattern: #请手动清除重复的pattern
-{'\n'.join([f"    - '{r}'" for r in ignore_regexes])}
+{ignore_regex_yaml}
   # 整理哪个文件夹下的影片？（此项留空时将在运行时询问）
   input_directory: {input_directory}
   # 哪些后缀的文件应当视为影片？
@@ -88,7 +96,7 @@ network:
   proxy_server: {'null' if proxy_disabled else f"'{cfg['Network']['proxy']}'"}
   # 各个站点的免代理地址。地址失效时软件会自动尝试获取新地址，你也可以手动设置
   proxy_free:
-{'\n'.join([f"    {id}: '{url}'" for id, url in dict(cfg['ProxyFree']).items()])}
+{proxy_free_yaml}
   # 网络问题导致抓取数据失败时的重试次数，通常3次就差不多了
   retry: {cfg['Network']['retry']}
   # https://en.wikipedia.org/wiki/ISO_8601#Durations
@@ -184,7 +192,7 @@ summarizer:
     crop:
       # 要使用图像识别来裁剪的番号系列需要匹配的正则表达式
       on_id_pattern:
-{'\n'.join([f"        - '{ai_crop_pat(r)}'" for r in cfg['Picture']['use_ai_crop_labels'].split(',')])}
+{crop_labels_yaml}
       # 要使用的图像识别引擎，详细配置见文档 https://github.com/Yuukiy/JavSP/wiki/AI-%7C-%E4%BA%BA%E8%84%B8%E8%AF%86%E5%88%AB
       # NOTE: 此处无法直接对应，请参照注释手动填入
       engine: null #null表示禁用图像剪裁
