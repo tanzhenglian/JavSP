@@ -553,8 +553,18 @@ input:focus, select:focus, textarea:focus {
         <div class="card">
             <div class="card-title"><span class="icon">🌐</span> 网络设置</div>
             <div class="form-group">
-                <label>代理服务器</label>
-                <input type="text" id="cfg-proxy" placeholder="如: http://127.0.0.1:7890 或留空禁用">
+                <label>代理类型</label>
+                <select id="cfg-proxy-type" style="width:auto;min-width:160px;">
+                    <option value="">禁用代理</option>
+                    <option value="http">HTTP</option>
+                    <option value="socks5">SOCKS5</option>
+                    <option value="socks5h">SOCKS5H（远程DNS）</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>代理地址</label>
+                <input type="text" id="cfg-proxy-addr" placeholder="127.0.0.1:7890">
+                <span class="hint">格式：IP:端口，如 127.0.0.1:7890</span>
             </div>
             <div class="form-group">
                 <label>重试次数</label>
@@ -837,8 +847,21 @@ async function loadConfig() {
 
 // 填充表单
 function populateForm(cfg) {
-    // 网络
-    setVal('cfg-proxy', cfg.network?.proxy_server);
+    // 网络 - 拆分代理协议和地址
+    const proxyVal = cfg.network?.proxy_server;
+    if (proxyVal && proxyVal !== 'null') {
+        const proxyMatch = proxyVal.match(/^(https?|socks5h?):\/\/(.+)$/);
+        if (proxyMatch) {
+            setVal('cfg-proxy-type', proxyMatch[1] === 'https' ? 'http' : proxyMatch[1]);
+            setVal('cfg-proxy-addr', proxyMatch[2]);
+        } else {
+            setVal('cfg-proxy-type', '');
+            setVal('cfg-proxy-addr', proxyVal);
+        }
+    } else {
+        setVal('cfg-proxy-type', '');
+        setVal('cfg-proxy-addr', '');
+    }
     setVal('cfg-retry', cfg.network?.retry);
     setVal('cfg-timeout', cfg.network?.timeout);
     // 扫描
@@ -929,8 +952,13 @@ function getCrawlerOrder(containerId) {
 // 收集表单数据
 function collectFormData() {
     const updates = {};
-    const proxy = document.getElementById('cfg-proxy').value;
-    updates['network.proxy_server'] = proxy || 'null';
+    const proxyType = document.getElementById('cfg-proxy-type').value;
+    const proxyAddr = document.getElementById('cfg-proxy-addr').value.trim();
+    if (proxyType && proxyAddr) {
+        updates['network.proxy_server'] = proxyType + '://' + proxyAddr;
+    } else {
+        updates['network.proxy_server'] = 'null';
+    }
     updates['network.retry'] = document.getElementById('cfg-retry').value;
     updates['network.timeout'] = document.getElementById('cfg-timeout').value;
     updates['scanner.input_directory'] = document.getElementById('cfg-input-dir').value || 'null';
